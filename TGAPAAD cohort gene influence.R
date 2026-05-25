@@ -142,7 +142,6 @@ library(survival)
 library(survminer)
 ggsave_workaround <- function(g){survminer:::.build_ggsurvplot(x = g,
                                                                surv.plot.height = NULL,
-                                                               risk.table.height = NULL,
                                                                ncensor.plot.height = NULL)}
 
 load("Processed_Exp_Data.Rdata")
@@ -155,9 +154,9 @@ time <- apply(clinical_data[patientsIDs,"Overall.Survival..Months.",drop=FALSE],
 vitalStatus <- as.numeric(substr(clinical_data[patientsIDs,"Overall.Survival.Status"],1,1))
 
 # Classificar expressão de um gene
-gene <- "PALB2"  #escolher gene
+gene <- "MYEOV"  #escolher gene
 
-geneExpLevels <- logTPM[gene,sampleNames]
+geneExpLevels <- logTPM_pc_genes[gene,sampleNames]
 geneExpStatus <- ifelse(geneExpLevels > median(geneExpLevels), "High", "Low")
 
 #Criar survival object
@@ -171,11 +170,11 @@ ggsave("Imagens/SurvivalGlobal.svg",surv_global)
 
 #Curva para 2 grupos de expressão diferentes
 surv_fit_groups <- survfit(surv_data ~ group, data=data)
-surv_plot <- ggsurvplot(surv_fit_groups, conf.int = T,risk.table = TRUE, xlab = "Time (years)", censor = T,data=data,title = gene, pval=F,legend.title="",palette = c("#DC143C","#4682B4"))
+surv_plot <- ggsurvplot(surv_fit_groups, conf.int = T,risk.table = TRUE, xlab = "Time (years)", censor = T,data=data,title = gene, pval=0.011,legend.title="",palette = c("#DC143C","#4682B4"))
 
 
 g_to_save <- ggsave_workaround(surv_plot)
-ggsave(paste(gene,"Survival.svg",sep = ""),g_to_save)
+ggsave(paste(gene,"Survival.svg",sep = ""),g_to_save,height = 5.5)
 
 
 #Comparar grupos (statistics)
@@ -316,7 +315,7 @@ finalResults_non_pc_genes[,"Survival_adjPValue"] <- p.adjust(finalResults_non_pc
 finalResults_non_pc_genes[,"Sex_adjPValue"] <- p.adjust(finalResults_non_pc_genes[,"Sex_FisherPValue"], method="fdr")
 
 save(sampleNames,vitalStatus,time,finalResults, finalResults_pc_genes,finalResults_non_pc_genes,file = "Survival_Final_Results.Rdata")
-write(patientsIDs,"patientsIDs.txt")
+write(patientsIDs,"patientsIDs.txt") #get patients id to get TCIA data
 
 ############################Genes Significativos################################
 
@@ -392,7 +391,7 @@ for (gene_name in row.names(finalResults_significant)) {
 dev.off()
 
 #guarda no excel
-Results_Excel <- cbind("HGNC"=rownames(fRes_sig_MiRNA), fRes_sig_MiRNA)
+Results_Excel <- cbind("HGNC"=rownames(fRes_sig_pc_genes), fRes_sig_pc_genes) #switch "...pc_genes" for "...MiRNA
 Results_Excel<-Results_Excel[order(Results_Excel$Survival_adjPValue),]
 write_xlsx(Results_Excel,"Significant_Genes.xlsx",)
 write_xlsx(Results_Excel,"Significant_PC_Genes.xlsx",)
